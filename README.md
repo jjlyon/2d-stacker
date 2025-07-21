@@ -13,18 +13,49 @@ This project takes multiple 2D vector files representing different layers of an 
 - Configurable extrusion heights and layer spacing
 - Exports to STL format for 3D printing
 - Preview capabilities
+- Docker support for easy deployment
 
 ## Installation
+
+### Option 1: Local Installation
 
 ```bash
 pip install -r requirements.txt
 ```
 
+### Option 2: Docker (Recommended)
+
+```bash
+# Build the Docker image
+./run-docker.sh build
+
+# Or use docker-compose
+docker-compose build
+```
+
 ## Usage
+
+### Local Usage
 
 ```bash
 python relief_generator.py input_folder/ output_file.stl
 ```
+
+### Docker Usage
+
+```bash
+# Quick start with the run script
+./run-docker.sh generate input/ output/model.stl
+
+# Or using Docker directly
+docker run --rm \
+  -v $(pwd)/input:/app/input:ro \
+  -v $(pwd)/output:/app/output:rw \
+  relief-generator \
+  input/ output/model.stl
+```
+
+For detailed Docker usage, see [DOCKER.md](DOCKER.md).
 
 ### Input File Naming Convention
 

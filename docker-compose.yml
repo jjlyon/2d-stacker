@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  relief-generator:
+    build: .
+    container_name: relief-generator
+    volumes:
+      # Mount input directory
+      - ./input:/app/input:ro
+      # Mount output directory
+      - ./output:/app/output:rw
+      # Mount config file (optional override)
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      # Set display for GUI applications (if needed)
+      - DISPLAY=${DISPLAY:-:0}
+    # For GUI applications, you might need to mount X11 socket
+    # volumes:
+    #   - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    # network_mode: host
+    
+    # Example command - override as needed
+    # command: ["input/", "output/relief_model.stl"]
+    
+    # Keep container running for interactive use
+    stdin_open: true
+    tty: true
