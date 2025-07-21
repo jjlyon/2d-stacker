@@ -141,21 +141,35 @@ class MeshGenerator:
     def _polygon_to_mesh(self, polygon: Polygon, z_base: float, thickness: float) -> trimesh.Trimesh:
         """Convert a single polygon to a 3D mesh."""
         if not polygon.is_valid or polygon.is_empty:
+            print(f"Warning: Invalid or empty polygon, skipping")
             return None
         
         # Get exterior coordinates
         exterior_coords = list(polygon.exterior.coords[:-1])  # Remove duplicate last point
         
         if len(exterior_coords) < 3:
+            print(f"Warning: Polygon has less than 3 vertices ({len(exterior_coords)}), skipping")
             return None
         
         # Triangulate the polygon
         try:
             vertices_2d = np.array(exterior_coords)
             
-            # Simple triangulation using matplotlib
-            triangulation = tri.Triangulation(vertices_2d[:, 0], vertices_2d[:, 1])
-            triangles = triangulation.triangles
+            # For simple convex polygons, use fan triangulation
+            if len(vertices_2d) <= 4:
+                triangles = self._fan_triangulation(len(vertices_2d))
+            else:
+                # Use matplotlib triangulation for more complex polygons
+                try:
+                    triangulation = tri.Triangulation(vertices_2d[:, 0], vertices_2d[:, 1])
+                    triangles = triangulation.triangles
+                except Exception as tri_error:
+                    print(f"Matplotlib triangulation failed: {tri_error}, using fan triangulation")
+                    triangles = self._fan_triangulation(len(vertices_2d))
+            
+            if len(triangles) == 0:
+                print(f"Warning: No triangles generated for polygon")
+                return None
             
             # Create 3D vertices for top and bottom faces
             vertices_bottom = np.column_stack([vertices_2d, np.full(len(vertices_2d), z_base)])
@@ -186,18 +200,42 @@ class MeshGenerator:
             
             faces = np.array(faces)
             
+            if len(faces) == 0:
+                print(f"Warning: No faces generated for polygon")
+                return None
+            
             # Create mesh
             mesh = trimesh.Trimesh(vertices=vertices, faces=faces)
             
             # Validate and fix mesh
-            if not mesh.is_valid:
+            if not mesh.is_winding_consistent:
                 mesh.fix_normals()
             
+            # Additional mesh validation and cleanup
+            if hasattr(mesh, 'remove_duplicate_faces'):
+                mesh.remove_duplicate_faces()
+            if hasattr(mesh, 'remove_degenerate_faces'):
+                mesh.remove_degenerate_faces()
+            
+            print(f"Successfully created mesh with {len(vertices)} vertices and {len(faces)} faces")
             return mesh
             
         except Exception as e:
             print(f"Error creating mesh from polygon: {e}")
+            import traceback
+            traceback.print_exc()
             return None
+    
+    def _fan_triangulation(self, n_vertices: int) -> np.ndarray:
+        """Create a simple fan triangulation for convex polygons."""
+        if n_vertices < 3:
+            return np.array([])
+        
+        triangles = []
+        for i in range(1, n_vertices - 1):
+            triangles.append([0, i, i + 1])
+        
+        return np.array(triangles)
     
     def _triangulate_polygon_with_holes(self, polygon: Polygon) -> Tuple[np.ndarray, np.ndarray]:
         """Triangulate a polygon that may have holes."""

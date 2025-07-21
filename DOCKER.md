@@ -184,7 +184,19 @@ docker run --rm \
    - Make sure you're using the updated Docker image
    - Rebuild the image: `./run-docker.sh clean && ./run-docker.sh build`
 
-4. **OpenSCAD Issues**
+4. **"'Trimesh' object has no attribute 'is_valid'" Error**
+   - This was a compatibility issue with newer trimesh library versions
+   - Fixed in the latest version of the mesh generator
+   - Rebuild the image: `./run-docker.sh clean && ./run-docker.sh build`
+   - See MESH_GENERATOR_FIX.md for detailed information
+
+5. **"No valid meshes generated" Error**
+   - Usually caused by invalid input polygons or triangulation failures
+   - Check that your SVG/DXF files contain valid closed shapes
+   - Ensure proper file naming convention (numeric suffixes)
+   - Try with the built-in example first: `./run-docker.sh example`
+
+6. **OpenSCAD Issues**
    - The container includes OpenSCAD for 3D operations
    - For GUI applications, you might need X11 forwarding
 
