@@ -1,0 +1,37 @@
+# Relief Generator Configuration
+
+# Layer settings
+layer:
+  # Height of each extruded layer (mm)
+  height: 2.0
+  # Spacing between layers (mm) - set to 0 for touching layers
+  spacing: 0.0
+  # Base thickness for the bottom layer (mm)
+  base_thickness: 5.0
+
+# Scaling and resolution
+geometry:
+  # Scale factor for input coordinates (1.0 = no scaling)
+  scale_factor: 1.0
+  # Resolution for mesh generation (higher = more detailed, slower)
+  mesh_resolution: 0.1
+  # Smoothing iterations for layer boundaries
+  smoothing_iterations: 2
+
+# Output settings
+output:
+  # Output file format (stl, obj, ply)
+  format: "stl"
+  # Include preview image
+  generate_preview: true
+  # Preview image size (pixels)
+  preview_size: [800, 600]
+
+# Processing options
+processing:
+  # Automatically fill closed paths
+  auto_fill_paths: true
+  # Minimum area threshold for including shapes (prevents tiny artifacts)
+  min_area_threshold: 0.1
+  # Combine overlapping shapes within each layer
+  union_overlapping: true
