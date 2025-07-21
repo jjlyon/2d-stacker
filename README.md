@@ -10,7 +10,8 @@ This project takes multiple 2D vector files representing different layers of an 
 
 - Supports DXF and SVG input files
 - Automatic layer ordering based on filename numbering
-- Configurable extrusion heights and layer spacing
+- **True relief generation using OpenSCAD** - creates base blocks with carved relief cuts
+- Configurable relief depths and base dimensions
 - Exports to STL format for 3D printing
 - Preview capabilities
 - Docker support for easy deployment
@@ -67,10 +68,19 @@ Files should be named with a numeric suffix indicating layer order:
 ## Configuration
 
 Edit `config.yaml` to adjust:
-- Layer heights
-- Base thickness
-- Scaling factors
-- Output resolution
+- Relief cut depths and base thickness
+- Base margins and smoothing
+- Scaling factors and output resolution
+
+### Relief Settings
+```yaml
+relief:
+  cut_depth: 1.0        # Depth of each relief cut (mm)
+  base_thickness: 10.0  # Total base block thickness (mm)
+  base_margin: 5.0      # Margin around relief area (mm)
+```
+
+For detailed configuration options, see [RELIEF_SYSTEM.md](RELIEF_SYSTEM.md).
 
 ## Dependencies
 

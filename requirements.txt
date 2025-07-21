@@ -17,5 +17,5 @@ PyYAML>=6.0
 click>=8.0.0
 tqdm>=4.62.0
 
-# Optional: For advanced 3D operations
-# python-opencascade>=7.5.0  # Uncomment if needed for complex CAD operations
+# Note: Relief generation uses OpenSCAD (installed via system packages)
+# No additional Python dependencies needed for boolean operations

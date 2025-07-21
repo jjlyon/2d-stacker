@@ -46,7 +46,8 @@ docs/
 
 # Test files
 tests/
-test_*/
+# Allow our specific test files
+!test_*.py
 
 # Output files (don't include in image)
 output/

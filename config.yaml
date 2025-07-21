@@ -1,21 +1,23 @@
 # Relief Generator Configuration
 
-# Layer settings
-layer:
-  # Height of each extruded layer (mm)
-  height: 2.0
-  # Spacing between layers (mm) - set to 0 for touching layers
-  spacing: 0.0
-  # Base thickness for the bottom layer (mm)
-  base_thickness: 5.0
+# Relief settings - Uses OpenSCAD for reliable boolean operations
+relief:
+  # Depth of each relief cut (mm)
+  cut_depth: 1.0
+  # Base block thickness (mm) - should be larger than total relief depth
+  base_thickness: 10.0
+  # Margin around the relief area (mm)
+  base_margin: 5.0
+  # Smoothing radius for relief transitions (mm) - for future use
+  smoothing_radius: 0.5
 
 # Scaling and resolution
 geometry:
   # Scale factor for input coordinates (1.0 = no scaling)
   scale_factor: 1.0
-  # Resolution for mesh generation (higher = more detailed, slower)
+  # Resolution for mesh generation (higher = more detailed, slower) - for future use
   mesh_resolution: 0.1
-  # Smoothing iterations for layer boundaries
+  # Smoothing iterations for layer boundaries - for future use
   smoothing_iterations: 2
 
 # Output settings
@@ -35,3 +37,12 @@ processing:
   min_area_threshold: 0.1
   # Combine overlapping shapes within each layer
   union_overlapping: true
+
+# Legacy layer settings (deprecated - kept for compatibility)
+layer:
+  # Height of each extruded layer (mm) - now uses relief.cut_depth
+  height: 1.0
+  # Spacing between layers (mm) - not used in relief mode
+  spacing: 0.0
+  # Base thickness for the bottom layer (mm) - now uses relief.base_thickness
+  base_thickness: 10.0

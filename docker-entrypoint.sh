@@ -29,6 +29,21 @@ if [ "$1" = "example" ]; then
     exec python examples/docker_example.py
 fi
 
+# If first argument is "test-single", run the single layer test
+if [ "$1" = "test-single" ]; then
+    exec python examples/single_layer_test.py
+fi
+
+# If first argument is "test-openscad", run the OpenSCAD test
+if [ "$1" = "test-openscad" ]; then
+    exec python examples/test_openscad.py
+fi
+
+# If first argument is "test-openscad-simple", run the simple OpenSCAD test
+if [ "$1" = "test-openscad-simple" ]; then
+    exec python examples/test_openscad_simple.py
+fi
+
 # If first argument is "help" or "--help", show help
 if [ "$1" = "help" ] || [ "$1" = "--help" ]; then
     exec python relief_generator.py --help

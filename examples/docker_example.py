@@ -58,6 +58,10 @@ def main():
     output_file = output_base / "sample_relief.stl"
     
     print("=== Relief Generator Docker Example ===")
+    print("Creating a 3D relief with progressively deeper cuts:")
+    print("  - Layer 1: Rectangle (1mm deep)")
+    print("  - Layer 2: Circle (2mm deep)")  
+    print("  - Layer 3: Small rectangle (3mm deep)")
     print(f"Creating sample files in: {sample_dir}")
     print(f"Output relief model: {output_file}")
     
@@ -80,9 +84,16 @@ def main():
         
         print(f"\nFiles created in output/ directory:")
         print(f"  - sample_layers/ (input SVG files)")
-        print(f"  - sample_relief.stl (3D model)")
+        print(f"  - sample_relief.stl (3D relief model)")
         if preview_file.exists():
             print(f"  - sample_relief.png (preview image)")
+        
+        print(f"\nRelief structure:")
+        print(f"  - Base block with margin around all layers")
+        print(f"  - Layer 1 (rectangle) cut 1mm deep")
+        print(f"  - Layer 2 (circle) cut 2mm deep into layer 1")
+        print(f"  - Layer 3 (small rect) cut 3mm deep into layer 2")
+        print(f"  - Total relief depth: 3mm")
         
     except Exception as e:
         print(f"❌ Error generating relief: {e}")

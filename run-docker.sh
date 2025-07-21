@@ -47,6 +47,9 @@ show_usage() {
     echo "  run             Run the relief generator (interactive)"
     echo "  generate        Generate relief from input folder"
     echo "  example         Run the sample relief generation example"
+    echo "  test-single     Test single layer relief generation"
+    echo "  test-openscad   Test OpenSCAD relief generation"
+    echo "  test-simple     Test OpenSCAD installation"
     echo "  shell           Open shell in container"
     echo "  clean           Remove Docker image and containers"
     echo "  help            Show this help message"
@@ -56,6 +59,7 @@ show_usage() {
     echo "  $0 generate input/ output/model.stl         # Generate relief"
     echo "  $0 run input/ output/model.stl              # Same as generate"
     echo "  $0 example                                  # Run sample example"
+    echo "  $0 test-single                              # Test single layer"
     echo "  $0 shell                                    # Interactive shell"
 }
 
@@ -114,6 +118,54 @@ run_example() {
     print_info "  - output/sample_relief.png (preview image, if enabled)"
 }
 
+# Run single layer test
+run_single_test() {
+    print_info "Running single layer relief test..."
+    print_info "This will test basic relief generation with one layer"
+    
+    # Ensure output directory exists
+    mkdir -p output
+    
+    docker run --rm \
+        -v "$(pwd)/output:/app/output:rw" \
+        relief-generator \
+        python examples/single_layer_test.py
+        
+    print_info "Single layer test completed! Check output/ directory for results."
+    print_info "Files created:"
+    print_info "  - output/single_layer_test/ (input SVG file)"
+    print_info "  - output/single_layer_relief.stl (test relief model)"
+}
+
+# Run simple OpenSCAD test
+run_simple_test() {
+    print_info "Testing OpenSCAD installation..."
+    print_info "This will check if OpenSCAD is properly installed and working"
+    
+    docker run --rm \
+        relief-generator \
+        test-openscad-simple
+        
+    print_info "OpenSCAD installation test completed!"
+}
+
+# Run OpenSCAD test
+run_openscad_test() {
+    print_info "Testing OpenSCAD relief generation..."
+    print_info "This will test relief generation using OpenSCAD boolean operations"
+    
+    # Ensure output directory exists
+    mkdir -p output
+    
+    docker run --rm \
+        -v "$(pwd)/output:/app/output:rw" \
+        relief-generator \
+        test-openscad
+        
+    print_info "OpenSCAD test completed!"
+    print_info "Check output/openscad_test_relief.stl for the result"
+}
+
 # Open interactive shell
 open_shell() {
     print_info "Opening interactive shell in Relief Generator container..."
@@ -154,6 +206,15 @@ case "${1:-help}" in
         ;;
     example)
         run_example
+        ;;
+    test-single)
+        run_single_test
+        ;;
+    test-simple)
+        run_simple_test
+        ;;
+    test-openscad)
+        run_openscad_test
         ;;
     shell)
         open_shell

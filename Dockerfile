@@ -22,6 +22,11 @@ RUN apt-get update && apt-get install -y \
     # Additional libraries for geometry processing
     libgeos-dev \
     libproj-dev \
+    # Spatial indexing for boolean operations
+    libspatialindex-dev \
+    # Additional 3D processing libraries
+    liboce-foundation-dev \
+    liboce-modeling-dev \
     # Clean up
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
