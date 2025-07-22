@@ -17,6 +17,12 @@ class SVGParser:
     def parse(self, file_path: str) -> List[Polygon]:
         """Parse SVG file and return list of Polygon objects."""
         try:
+            # First, try to parse with hole detection based on fill colors
+            polygons_with_holes = self._parse_with_hole_detection(file_path)
+            if polygons_with_holes:
+                return polygons_with_holes
+            
+            # Fallback to original parsing
             paths, attributes = svg2paths(file_path)
             polygons = []
             
@@ -63,6 +69,113 @@ class SVGParser:
             return polygon if polygon.is_valid else None
         except:
             return None
+    
+    def _parse_with_hole_detection(self, file_path: str) -> List[Polygon]:
+        """Parse SVG with hole detection based on fill colors and containment."""
+        try:
+            tree = ET.parse(file_path)
+            root = tree.getroot()
+            
+            # Handle namespaces
+            namespaces = {'svg': 'http://www.w3.org/2000/svg'}
+            if root.tag.startswith('{'):
+                ns = root.tag.split('}')[0] + '}'
+                namespaces['svg'] = ns[1:-1]
+            
+            # Extract all shapes with their fill information
+            shapes_info = []
+            
+            # Parse rectangles
+            for rect in root.findall('.//rect', namespaces) + root.findall('.//svg:rect', namespaces):
+                polygon = self._rect_to_polygon(rect)
+                if polygon:
+                    fill = rect.get('fill', 'black').lower()
+                    shapes_info.append({
+                        'polygon': polygon,
+                        'fill': fill,
+                        'is_hole': fill in ['white', 'none', 'transparent'],
+                        'element': 'rect'
+                    })
+            
+            # Parse circles
+            for circle in root.findall('.//circle', namespaces) + root.findall('.//svg:circle', namespaces):
+                polygon = self._circle_to_polygon(circle)
+                if polygon:
+                    fill = circle.get('fill', 'black').lower()
+                    shapes_info.append({
+                        'polygon': polygon,
+                        'fill': fill,
+                        'is_hole': fill in ['white', 'none', 'transparent'],
+                        'element': 'circle'
+                    })
+            
+            # Parse ellipses
+            for ellipse in root.findall('.//ellipse', namespaces) + root.findall('.//svg:ellipse', namespaces):
+                polygon = self._ellipse_to_polygon(ellipse)
+                if polygon:
+                    fill = ellipse.get('fill', 'black').lower()
+                    shapes_info.append({
+                        'polygon': polygon,
+                        'fill': fill,
+                        'is_hole': fill in ['white', 'none', 'transparent'],
+                        'element': 'ellipse'
+                    })
+            
+            if not shapes_info:
+                return []
+            
+            print(f"Found {len(shapes_info)} shapes in SVG:")
+            for i, info in enumerate(shapes_info):
+                print(f"  Shape {i}: {info['element']}, fill={info['fill']}, is_hole={info['is_hole']}")
+            
+            # Separate solid shapes and potential holes
+            solid_shapes = [info for info in shapes_info if not info['is_hole']]
+            hole_shapes = [info for info in shapes_info if info['is_hole']]
+            
+            if not solid_shapes:
+                # No solid shapes, return all as regular polygons
+                return [info['polygon'] for info in shapes_info]
+            
+            if not hole_shapes:
+                # No holes, return solid shapes
+                return [info['polygon'] for info in solid_shapes]
+            
+            # Create polygons with holes
+            result_polygons = []
+            
+            for solid_info in solid_shapes:
+                solid_polygon = solid_info['polygon']
+                
+                # Find holes that are contained within this solid
+                holes_for_this_solid = []
+                for hole_info in hole_shapes:
+                    hole_polygon = hole_info['polygon']
+                    if solid_polygon.contains(hole_polygon):
+                        holes_for_this_solid.append(list(hole_polygon.exterior.coords))
+                        print(f"    Found hole in solid: {hole_info['element']} in {solid_info['element']}")
+                
+                # Create polygon with holes
+                if holes_for_this_solid:
+                    try:
+                        polygon_with_holes = Polygon(solid_polygon.exterior.coords, holes_for_this_solid)
+                        if polygon_with_holes.is_valid:
+                            result_polygons.append(polygon_with_holes)
+                            print(f"    Created polygon with {len(holes_for_this_solid)} holes")
+                        else:
+                            print(f"    Warning: Invalid polygon with holes, using solid only")
+                            result_polygons.append(solid_polygon)
+                    except Exception as e:
+                        print(f"    Warning: Failed to create polygon with holes: {e}")
+                        result_polygons.append(solid_polygon)
+                else:
+                    result_polygons.append(solid_polygon)
+            
+            print(f"SVG hole detection result: {len(result_polygons)} polygons")
+            return result_polygons
+            
+        except Exception as e:
+            print(f"SVG hole detection failed: {e}")
+            return []
     
     def _parse_basic_shapes(self, file_path: str) -> List[Polygon]:
         """Parse basic SVG shapes like rectangles and circles."""

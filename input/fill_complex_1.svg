@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <!-- Outer rectangle (solid - black) -->
+  <rect x="10" y="10" width="180" height="180" fill="black" stroke="none"/>
+  <!-- Large hole (white) -->
+  <rect x="30" y="30" width="140" height="140" fill="white" stroke="none"/>
+  <!-- Small solid inside hole (black) -->
+  <rect x="80" y="80" width="40" height="40" fill="black" stroke="none"/>
+  <!-- Tiny hole inside small solid (white) -->
+  <rect x="90" y="90" width="20" height="20" fill="white" stroke="none"/>
+</svg>

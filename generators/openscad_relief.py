@@ -110,14 +110,9 @@ module base_block() {{
                 if not polygon.is_valid or polygon.is_empty:
                     continue
                 
-                coords = list(polygon.exterior.coords[:-1])
-                if len(coords) < 3:
-                    continue
-                
-                script += f"                polygon([\n"
-                for coord in coords:
-                    script += f"                    [{coord[0]:.3f}, {coord[1]:.3f}],\n"
-                script += f"                ]);\n"
+                # Handle polygon with potential holes
+                script += self._generate_polygon_with_holes(polygon, j)
+                script += "\n"
             
             script += f"            }}\n"
             script += f"        }}\n"
@@ -134,6 +129,45 @@ module base_block() {{
         
         script += "}\n"
         
+        return script
+    
+    def _generate_polygon_with_holes(self, polygon: Polygon, polygon_idx: int) -> str:
+        """Generate OpenSCAD code for a polygon with potential holes."""
+        
+        # Get exterior coordinates
+        exterior_coords = list(polygon.exterior.coords[:-1])
+        if len(exterior_coords) < 3:
+            return ""
+        
+        # Check if polygon has holes
+        if not polygon.interiors:
+            # Simple polygon without holes
+            script = f"                polygon([\n"
+            for coord in exterior_coords:
+                script += f"                    [{coord[0]:.3f}, {coord[1]:.3f}],\n"
+            script += f"                ]);"
+            return script
+        
+        # Polygon with holes - use difference operation
+        script = f"                difference() {{\n"
+        
+        # Add the exterior polygon
+        script += f"                    polygon([\n"
+        for coord in exterior_coords:
+            script += f"                        [{coord[0]:.3f}, {coord[1]:.3f}],\n"
+        script += f"                    ]);\n"
+        
+        # Subtract each hole
+        for hole_idx, interior in enumerate(polygon.interiors):
+            hole_coords = list(interior.coords[:-1])
+            if len(hole_coords) >= 3:
+                script += f"                    // Hole {hole_idx + 1}\n"
+                script += f"                    polygon([\n"
+                for coord in hole_coords:
+                    script += f"                        [{coord[0]:.3f}, {coord[1]:.3f}],\n"
+                script += f"                    ]);\n"
+        
+        script += f"                }}"
         return script
     
     def _execute_openscad(self, script: str) -> bytes:

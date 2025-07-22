@@ -11,6 +11,7 @@ This project takes multiple 2D vector files representing different layers of an 
 - Supports DXF and SVG input files
 - Automatic layer ordering based on filename numbering
 - **True relief generation using OpenSCAD** - creates base blocks with carved relief cuts
+- **Holes support with even-odd rule** - handles nested shapes (donuts, letters, complex patterns)
 - Configurable relief depths and base dimensions
 - Exports to STL format for 3D printing
 - Preview capabilities
@@ -65,12 +66,23 @@ Files should be named with a numeric suffix indicating layer order:
 - `example_2.svg` 
 - `example_3.svg` (top layer)
 
+### Holes Support
+
+SVG files can contain nested shapes that create holes using the even-odd rule:
+- Outermost shapes = solid regions
+- Shapes inside those = holes  
+- Shapes inside holes = solid again
+- And so on, alternating
+
+See [HOLES_FEATURE.md](HOLES_FEATURE.md) for detailed documentation.
+
 ## Configuration
 
 Edit `config.yaml` to adjust:
 - Relief cut depths and base thickness
 - Base margins and smoothing
 - Scaling factors and output resolution
+- **Hole processing settings**
 
 ### Relief Settings
 ```yaml
@@ -78,6 +90,9 @@ relief:
   cut_depth: 1.0        # Depth of each relief cut (mm)
   base_thickness: 10.0  # Total base block thickness (mm)
   base_margin: 5.0      # Margin around relief area (mm)
+
+processing:
+  process_holes: true   # Enable hole processing (NEW!)
 ```
 
 For detailed configuration options, see [RELIEF_SYSTEM.md](RELIEF_SYSTEM.md).

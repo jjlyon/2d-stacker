@@ -68,7 +68,7 @@ class ReliefGenerator:
             raise ValueError(f"Unsupported file format: {file_ext}")
     
     def process_layer_polygons(self, polygons: List[Polygon]) -> MultiPolygon:
-        """Process and clean up polygons for a layer."""
+        """Process and clean up polygons for a layer, handling holes with even-odd rule."""
         if not polygons:
             return MultiPolygon()
         
@@ -79,19 +79,136 @@ class ReliefGenerator:
         if not filtered_polygons:
             return MultiPolygon()
         
-        # Union overlapping polygons if configured
-        if self.config['processing']['union_overlapping']:
+        # Process holes using even-odd rule if enabled
+        if self.config['processing'].get('process_holes', False):
+            processed_polygons = self._process_holes_even_odd(filtered_polygons)
+        else:
+            processed_polygons = filtered_polygons
+        
+        # Union overlapping polygons if configured (after hole processing)
+        if self.config['processing']['union_overlapping'] and len(processed_polygons) > 1:
             try:
-                result = unary_union(filtered_polygons)
+                result = unary_union(processed_polygons)
                 if isinstance(result, Polygon):
                     return MultiPolygon([result])
                 elif isinstance(result, MultiPolygon):
                     return result
             except Exception as e:
                 print(f"Warning: Failed to union polygons: {e}")
-                return MultiPolygon(filtered_polygons)
+                return MultiPolygon(processed_polygons)
         
-        return MultiPolygon(filtered_polygons)
+        return MultiPolygon(processed_polygons)
+    
+    def _process_holes_even_odd(self, polygons: List[Polygon]) -> List[Polygon]:
+        """Process polygons to handle holes using even-odd rule.
+        
+        Rules:
+        - Outermost shapes define solid regions
+        - Shapes directly inside those become holes
+        - Shapes inside holes become solid again
+        - And so on, alternating between solid and hole
+        """
+        if len(polygons) <= 1:
+            return polygons
+        
+        print(f"Processing {len(polygons)} polygons for holes...")
+        
+        # Build containment hierarchy
+        hierarchy = self._build_containment_hierarchy(polygons)
+        
+        # Calculate depth for each polygon
+        def calculate_depth(polygon_idx):
+            if not hierarchy[polygon_idx]:
+                return 0
+            parent_idx = hierarchy[polygon_idx][0]
+            return 1 + calculate_depth(parent_idx)
+        
+        # Separate polygons by depth and solid/hole status
+        polygon_info = []
+        for i, polygon in enumerate(polygons):
+            depth = calculate_depth(i)
+            is_solid = (depth % 2 == 0)  # Even depth = solid, odd depth = hole
+            polygon_info.append({
+                'index': i,
+                'polygon': polygon,
+                'depth': depth,
+                'is_solid': is_solid,
+                'parent': hierarchy[i][0] if hierarchy[i] else None
+            })
+        
+        # Debug output
+        for info in polygon_info:
+            print(f"  Polygon {info['index']}: depth={info['depth']}, solid={info['is_solid']}, parent={info['parent']}")
+        
+        # Build result polygons with holes
+        result_polygons = []
+        
+        # Find all solid polygons (even depth)
+        solid_polygons = [info for info in polygon_info if info['is_solid']]
+        
+        for solid_info in solid_polygons:
+            solid_polygon = solid_info['polygon']
+            
+            # Find all holes that belong to this solid polygon
+            holes = []
+            for hole_info in polygon_info:
+                if (not hole_info['is_solid'] and  # It's a hole
+                    hole_info['parent'] == solid_info['index']):  # Direct child of this solid
+                    holes.append(list(hole_info['polygon'].exterior.coords))
+            
+            # Create polygon with holes
+            if holes:
+                try:
+                    polygon_with_holes = Polygon(solid_polygon.exterior.coords, holes)
+                    if polygon_with_holes.is_valid:
+                        result_polygons.append(polygon_with_holes)
+                        print(f"  Created solid polygon with {len(holes)} holes")
+                    else:
+                        print(f"  Warning: Invalid polygon with holes, using original")
+                        result_polygons.append(solid_polygon)
+                except Exception as e:
+                    print(f"  Warning: Failed to create polygon with holes: {e}")
+                    result_polygons.append(solid_polygon)
+            else:
+                result_polygons.append(solid_polygon)
+        
+        print(f"Processed into {len(result_polygons)} polygons with holes")
+        return result_polygons
+    
+    def _build_containment_hierarchy(self, polygons: List[Polygon]) -> List[List[int]]:
+        """Build hierarchy showing which polygons contain which others.
+        
+        Returns: List where index i contains list of polygon indices that directly contain polygon i
+        """
+        n = len(polygons)
+        hierarchy = [[] for _ in range(n)]
+        
+        for i in range(n):
+            for j in range(n):
+                if i != j and self._polygon_contains(polygons[j], polygons[i]):
+                    hierarchy[i].append(j)
+        
+        # Remove indirect containments (keep only direct parents)
+        for i in range(n):
+            if len(hierarchy[i]) > 1:
+                # Sort by area (smaller containers are more direct)
+                hierarchy[i].sort(key=lambda idx: polygons[idx].area)
+                
+                # Keep only the smallest container that contains this polygon
+                hierarchy[i] = [hierarchy[i][0]]
+        
+        return hierarchy
+    
+    def _polygon_contains(self, outer: Polygon, inner: Polygon) -> bool:
+        """Check if outer polygon completely contains inner polygon."""
+        try:
+            # Check if inner polygon is completely within outer
+            return outer.contains(inner) or (
+                outer.intersects(inner) and 
+                inner.within(outer.buffer(1e-10))  # Small buffer for numerical precision
+            )
+        except:
+            return False
     
     def generate_relief(self, input_dir: str, output_path: str):
         """Generate the complete relief model."""

@@ -36,7 +36,16 @@ processing:
   # Minimum area threshold for including shapes (prevents tiny artifacts)
   min_area_threshold: 0.1
   # Combine overlapping shapes within each layer
-  union_overlapping: true
+  union_overlapping: false
+  # Process holes using even-odd rule (NEW FEATURE)
+  # When enabled, nested shapes alternate between solid and hole
+  # Outermost = solid, next level = hole, next = solid, etc.
+  process_holes: true
+  # SVG hole detection method (NEW)
+  # 'fill_color': Use fill colors (white/none = hole, others = solid)
+  # 'containment': Use geometric containment with even-odd rule
+  # 'auto': Try fill_color first, fallback to containment
+  svg_hole_method: 'fill_color'
 
 # Legacy layer settings (deprecated - kept for compatibility)
 layer:
