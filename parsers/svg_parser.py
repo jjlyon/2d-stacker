@@ -42,7 +42,7 @@ class SVGParser:
             print(f"Error parsing SVG file {file_path}: {e}")
             return []
     
-    def _path_to_polygon(self, path: SVGPath, num_points: int = 200) -> Polygon:
+    def _path_to_polygon(self, path: SVGPath, num_points: int = 1000) -> Polygon:
         """Convert SVG path to Shapely polygon with improved handling."""
         if not path:
             return None
@@ -53,17 +53,21 @@ class SVGParser:
             if path_length == 0:
                 return None
             
-            # Adjust number of points based on path complexity
-            if path_length > 1000:
-                num_points = min(500, int(path_length / 5))  # More points for complex paths
+            # Adjust number of points based on path complexity and length
+            if path_length > 5000:
+                num_points = min(2000, int(path_length / 3))  # High detail for very complex paths
+            elif path_length > 1000:
+                num_points = min(1500, int(path_length / 4))  # More points for complex paths
+            elif path_length > 500:
+                num_points = min(1000, int(path_length / 5))  # Medium detail
             elif path_length < 100:
-                num_points = max(50, int(path_length * 2))   # Fewer points for simple paths
+                num_points = max(100, int(path_length * 3))   # Minimum detail for simple paths
             
             print(f"Sampling path with {num_points} points (length: {path_length:.1f})")
             
         except:
             # Fallback if length calculation fails
-            num_points = 200
+            num_points = 1000
         
         # Sample points along the path
         points = []
@@ -90,16 +94,16 @@ class SVGParser:
             return None
         
         try:
-            # Remove duplicate consecutive points
+            # Remove duplicate consecutive points with tighter tolerance
             cleaned_points = [points[0]]
             for point in points[1:]:
-                if abs(point[0] - cleaned_points[-1][0]) > 1e-6 or abs(point[1] - cleaned_points[-1][1]) > 1e-6:
+                if abs(point[0] - cleaned_points[-1][0]) > 1e-8 or abs(point[1] - cleaned_points[-1][1]) > 1e-8:
                     cleaned_points.append(point)
             
             # Close the polygon if not already closed
             if len(cleaned_points) > 2:
-                if (abs(cleaned_points[0][0] - cleaned_points[-1][0]) > 1e-6 or 
-                    abs(cleaned_points[0][1] - cleaned_points[-1][1]) > 1e-6):
+                if (abs(cleaned_points[0][0] - cleaned_points[-1][0]) > 1e-8 or 
+                    abs(cleaned_points[0][1] - cleaned_points[-1][1]) > 1e-8):
                     cleaned_points.append(cleaned_points[0])
             
             if len(cleaned_points) < 4:  # Need at least 3 unique points + closing point
@@ -112,14 +116,20 @@ class SVGParser:
             if not polygon.is_valid:
                 print(f"Warning: Invalid polygon detected, attempting to fix...")
                 try:
-                    # Try to fix invalid polygon
+                    # Try to fix invalid polygon with higher precision
                     fixed_polygon = polygon.buffer(0)
                     if fixed_polygon.is_valid and hasattr(fixed_polygon, 'area') and fixed_polygon.area > 1e-6:
                         polygon = fixed_polygon
                         print(f"Successfully fixed invalid polygon")
                     else:
-                        print(f"Warning: Could not fix invalid polygon")
-                        return None
+                        # Try simplification if buffer doesn't work
+                        simplified_polygon = polygon.simplify(0.1, preserve_topology=True)
+                        if simplified_polygon.is_valid and simplified_polygon.area > 1e-6:
+                            polygon = simplified_polygon
+                            print(f"Successfully simplified invalid polygon")
+                        else:
+                            print(f"Warning: Could not fix invalid polygon")
+                            return None
                 except Exception as e:
                     print(f"Warning: Failed to fix invalid polygon: {e}")
                     return None

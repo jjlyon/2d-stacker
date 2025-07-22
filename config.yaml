@@ -41,8 +41,8 @@ processing:
   # When enabled, nested shapes alternate between solid and hole
   # Outermost = solid, next level = hole, next = solid, etc.
   process_holes: true
-  # SVG hole detection method (NEW)
-  # 'fill_color': Use fill colors (white/none = hole, others = solid)
+  # Path sampling quality (higher = smoother curves but slower processing)
+  path_sampling_quality: 'high'  # Options: 'low', 'medium', 'high', 'ultra'
   # 'containment': Use geometric containment with even-odd rule
   # 'auto': Try fill_color first, fallback to containment
   svg_hole_method: 'fill_color'
