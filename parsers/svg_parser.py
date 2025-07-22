@@ -19,7 +19,7 @@ class SVGParser:
         try:
             # First, try to parse with hole detection based on fill colors
             polygons_with_holes = self._parse_with_hole_detection(file_path)
-            if polygons_with_holes:
+            if polygons_with_holes is not None:  # Changed: check for None, not empty list
                 return polygons_with_holes
             
             # Fallback to original parsing
@@ -121,8 +121,44 @@ class SVGParser:
                         'element': 'ellipse'
                     })
             
+            # Parse paths (NEW!)
+            for path_elem in root.findall('.//path', namespaces) + root.findall('.//svg:path', namespaces):
+                polygon = self._path_element_to_polygon(path_elem)
+                if polygon:
+                    fill = path_elem.get('fill', 'black').lower()
+                    shapes_info.append({
+                        'polygon': polygon,
+                        'fill': fill,
+                        'is_hole': fill in ['white', 'none', 'transparent'],
+                        'element': 'path'
+                    })
+            
+            # Parse polygons (NEW!)
+            for poly_elem in root.findall('.//polygon', namespaces) + root.findall('.//svg:polygon', namespaces):
+                polygon = self._polygon_element_to_polygon(poly_elem)
+                if polygon:
+                    fill = poly_elem.get('fill', 'black').lower()
+                    shapes_info.append({
+                        'polygon': polygon,
+                        'fill': fill,
+                        'is_hole': fill in ['white', 'none', 'transparent'],
+                        'element': 'polygon'
+                    })
+            
+            # Parse polylines (NEW!)
+            for polyline_elem in root.findall('.//polyline', namespaces) + root.findall('.//svg:polyline', namespaces):
+                polygon = self._polyline_element_to_polygon(polyline_elem)
+                if polygon:
+                    fill = polyline_elem.get('fill', 'black').lower()
+                    shapes_info.append({
+                        'polygon': polygon,
+                        'fill': fill,
+                        'is_hole': fill in ['white', 'none', 'transparent'],
+                        'element': 'polyline'
+                    })
+            
             if not shapes_info:
-                return []
+                return None  # Changed: return None to indicate fallback needed
             
             print(f"Found {len(shapes_info)} shapes in SVG:")
             for i, info in enumerate(shapes_info):
@@ -157,13 +193,39 @@ class SVGParser:
                 # Create polygon with holes
                 if holes_for_this_solid:
                     try:
+                        # Try to create polygon with all holes at once
                         polygon_with_holes = Polygon(solid_polygon.exterior.coords, holes_for_this_solid)
                         if polygon_with_holes.is_valid:
                             result_polygons.append(polygon_with_holes)
                             print(f"    Created polygon with {len(holes_for_this_solid)} holes")
                         else:
-                            print(f"    Warning: Invalid polygon with holes, using solid only")
-                            result_polygons.append(solid_polygon)
+                            print(f"    Warning: Invalid polygon with {len(holes_for_this_solid)} holes, trying individual holes")
+                            
+                            # Fallback: Try creating holes one by one
+                            working_holes = []
+                            for i, hole_coords in enumerate(holes_for_this_solid):
+                                try:
+                                    test_polygon = Polygon(solid_polygon.exterior.coords, working_holes + [hole_coords])
+                                    if test_polygon.is_valid:
+                                        working_holes.append(hole_coords)
+                                        print(f"      Added hole {i+1}/{len(holes_for_this_solid)}")
+                                    else:
+                                        print(f"      Skipped invalid hole {i+1}/{len(holes_for_this_solid)}")
+                                except Exception as e:
+                                    print(f"      Error adding hole {i+1}: {e}")
+                            
+                            if working_holes:
+                                try:
+                                    polygon_with_holes = Polygon(solid_polygon.exterior.coords, working_holes)
+                                    result_polygons.append(polygon_with_holes)
+                                    print(f"    Created polygon with {len(working_holes)} valid holes (out of {len(holes_for_this_solid)} total)")
+                                except Exception as e:
+                                    print(f"    Error creating polygon with working holes: {e}")
+                                    result_polygons.append(solid_polygon)
+                            else:
+                                print(f"    No valid holes found, using solid only")
+                                result_polygons.append(solid_polygon)
+                                
                     except Exception as e:
                         print(f"    Warning: Failed to create polygon with holes: {e}")
                         result_polygons.append(solid_polygon)
@@ -175,7 +237,109 @@ class SVGParser:
             
         except Exception as e:
             print(f"SVG hole detection failed: {e}")
-            return []
+            return None  # Changed: return None to indicate fallback needed
+    
+    def _path_element_to_polygon(self, path_elem) -> Polygon:
+        """Convert SVG path element to polygon using svgpathtools."""
+        try:
+            path_data = path_elem.get('d', '')
+            if not path_data:
+                print(f"Warning: Path element has no 'd' attribute")
+                return None
+            
+            # Use svgpathtools to parse the path
+            try:
+                from svgpathtools import parse_path
+                path = parse_path(path_data)
+                
+                # Convert to polygon using existing method
+                polygon = self._path_to_polygon(path)
+                if polygon:
+                    print(f"Successfully parsed path: d='{path_data[:50]}...'")
+                    return polygon
+                else:
+                    print(f"Warning: _path_to_polygon returned None for path: {path_data[:50]}...")
+                    return None
+                    
+            except ImportError as e:
+                print(f"Warning: svgpathtools not available for path parsing: {e}")
+                return None
+            except Exception as e:
+                print(f"Warning: svgpathtools failed to parse path '{path_data[:50]}...': {e}")
+                return None
+            
+        except Exception as e:
+            print(f"Warning: Failed to parse path element: {e}")
+            return None
+    
+    def _polygon_element_to_polygon(self, poly_elem) -> Polygon:
+        """Convert SVG polygon element to Shapely polygon."""
+        try:
+            points_str = poly_elem.get('points', '')
+            if not points_str:
+                return None
+            
+            # Parse points string: "x1,y1 x2,y2 x3,y3" or "x1 y1 x2 y2 x3 y3"
+            points = []
+            
+            # Handle both comma and space separated formats
+            coords_str = points_str.replace(',', ' ')
+            coords = coords_str.split()
+            
+            # Group coordinates into pairs
+            for i in range(0, len(coords) - 1, 2):
+                try:
+                    x = float(coords[i])
+                    y = float(coords[i + 1])
+                    points.append((x, y))
+                except (ValueError, IndexError):
+                    continue
+            
+            if len(points) < 3:
+                return None
+            
+            # Close the polygon if not already closed
+            if points[0] != points[-1]:
+                points.append(points[0])
+            
+            return Polygon(points)
+            
+        except Exception as e:
+            print(f"Warning: Failed to parse polygon element: {e}")
+            return None
+    
+    def _polyline_element_to_polygon(self, polyline_elem) -> Polygon:
+        """Convert SVG polyline element to polygon (if it forms a closed shape)."""
+        try:
+            points_str = polyline_elem.get('points', '')
+            if not points_str:
+                return None
+            
+            # Parse points string similar to polygon
+            points = []
+            coords_str = points_str.replace(',', ' ')
+            coords = coords_str.split()
+            
+            for i in range(0, len(coords) - 1, 2):
+                try:
+                    x = float(coords[i])
+                    y = float(coords[i + 1])
+                    points.append((x, y))
+                except (ValueError, IndexError):
+                    continue
+            
+            if len(points) < 3:
+                return None
+            
+            # Always close the polyline to make it a polygon
+            if points[0] != points[-1]:
+                points.append(points[0])
+            
+            return Polygon(points)
+            
+        except Exception as e:
+            print(f"Warning: Failed to parse polyline element: {e}")
+            return None
     
     def _parse_basic_shapes(self, file_path: str) -> List[Polygon]:
         """Parse basic SVG shapes like rectangles and circles."""
@@ -222,7 +386,10 @@ class SVGParser:
             width = float(rect_elem.get('width', 0))
             height = float(rect_elem.get('height', 0))
             
+            print(f"Parsing rectangle: x={x}, y={y}, w={width}, h={height}")
+            
             if width <= 0 or height <= 0:
+                print(f"Warning: Invalid rectangle dimensions: width={width}, height={height}")
                 return None
             
             points = [
@@ -233,8 +400,16 @@ class SVGParser:
                 (x, y)  # Close the polygon
             ]
             
-            return Polygon(points)
-        except:
+            polygon = Polygon(points)
+            if polygon.is_valid:
+                print(f"Successfully created rectangle polygon: area={polygon.area:.1f}")
+                return polygon
+            else:
+                print(f"Warning: Created invalid rectangle polygon")
+                return None
+            
+        except Exception as e:
+            print(f"Warning: Failed to parse rectangle: {e}")
             return None
     
     def _circle_to_polygon(self, circle_elem, num_points: int = 32) -> Polygon:
@@ -244,7 +419,10 @@ class SVGParser:
             cy = float(circle_elem.get('cy', 0))
             r = float(circle_elem.get('r', 0))
             
+            print(f"Parsing circle: cx={cx}, cy={cy}, r={r}")
+            
             if r <= 0:
+                print(f"Warning: Invalid circle radius: {r}")
                 return None
             
             points = []
@@ -255,8 +433,17 @@ class SVGParser:
                 points.append((x, y))
             
             points.append(points[0])  # Close the polygon
-            return Polygon(points)
-        except:
+            polygon = Polygon(points)
+            
+            if polygon.is_valid:
+                print(f"Successfully created circle polygon: area={polygon.area:.1f}")
+                return polygon
+            else:
+                print(f"Warning: Created invalid circle polygon")
+                return None
+                
+        except Exception as e:
+            print(f"Warning: Failed to parse circle: {e}")
             return None
     
     def _ellipse_to_polygon(self, ellipse_elem, num_points: int = 32) -> Polygon:

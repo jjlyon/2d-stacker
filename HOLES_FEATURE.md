@@ -35,14 +35,29 @@ When fill colors aren't available, the system uses geometric containment with th
 - **Depth 3** (inside solid): **Hole** regions ⭕
 - And so on...
 
-### Example: Letter "O" with Fill Colors
+### Example: Complex Path with Holes
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="200">
+  <!-- Outer shape using path -->
+  <path d="M 20 20 L 230 20 L 230 180 L 20 180 Z" fill="black"/>
+  <!-- Hole 1: rectangle -->
+  <rect x="40" y="40" width="50" height="50" fill="white"/>
+  <!-- Hole 2: circle -->
+  <circle cx="150" cy="65" r="25" fill="white"/>
+  <!-- Hole 3: triangular path -->
+  <path d="M 180 120 L 220 120 L 200 160 Z" fill="white"/>
+</svg>
+```
+
+### Example: Curved Path with Hole
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
-  <!-- Outer circle (solid - black fill) -->
-  <circle cx="100" cy="100" r="70" fill="black"/>
-  <!-- Inner circle (hole - white fill) -->
-  <circle cx="100" cy="100" r="35" fill="white"/>
+  <!-- Curved outer shape -->
+  <path d="M 50 20 Q 150 20 150 100 Q 150 180 50 180 Q 20 180 20 100 Q 20 20 50 20 Z" fill="black"/>
+  <!-- Circular hole -->
+  <circle cx="100" cy="100" r="30" fill="white"/>
 </svg>
 ```
 
@@ -124,7 +139,10 @@ python relief_generator.py input/ output/relief_with_holes.stl
 - **Rectangles**: `<rect>` elements
 - **Circles**: `<circle>` elements  
 - **Ellipses**: `<ellipse>` elements
-- **Paths**: `<path>` elements (converted to polygons)
+- **Paths**: `<path>` elements (converted to polygons) ✨ **NEW!**
+- **Polygons**: `<polygon>` elements ✨ **NEW!**
+- **Polylines**: `<polyline>` elements ✨ **NEW!**
+- **Mixed elements**: Combination of different element types ✨ **NEW!**
 
 ### Fill Colors for Holes
 - **Hole indicators**: `white`, `none`, `transparent`
@@ -163,6 +181,13 @@ input/fill_letter_o_1.svg       # Letter O with fill colors
 input/fill_complex_1.svg        # Complex nesting with fill colors
 input/fill_multi_holes_1.svg    # Multiple holes with fill colors
 
+# Path-based shapes (NEW!)
+input/path_donut_1.svg          # Path-based donut
+input/path_curved_1.svg         # Curved paths with holes
+input/path_complex_1.svg        # Complex paths with multiple holes
+input/polygon_test_1.svg        # Polygon elements
+input/mixed_elements_1.svg      # Mixed element types
+
 # Containment based (fallback)
 input/holes_test_1.svg          # Square donut (containment)
 input/holes_test_2.svg          # Circular O (containment)
@@ -170,6 +195,8 @@ input/holes_test_2.svg          # Circular O (containment)
 # Comparison files
 input/comparison_old_1.svg      # Old approach (containment only)
 input/comparison_new_1.svg      # New approach (fill colors)
+input/comparison_basic_1.svg    # Basic shapes version
+input/comparison_path_1.svg     # Path-based version (should be identical)
 ```
 
 ### Run Tests
@@ -177,13 +204,15 @@ input/comparison_new_1.svg      # New approach (fill colors)
 ```bash
 # Create test files
 python3 test_fill_color_holes.py
+python3 test_path_support.py  # NEW! Path support tests
 
 # Test hole processing logic
 python3 test_holes_core.py
 
 # Generate reliefs with holes
 ./run-docker.sh generate input/ output/fill_donut_1_relief.stl
-./run-docker.sh generate input/ output/fill_letter_o_1_relief.stl
+./run-docker.sh generate input/ output/path_donut_1_relief.stl  # NEW! Path-based
+./run-docker.sh generate input/ output/mixed_elements_1_relief.stl  # NEW! Mixed types
 ```
 
 ## 🔍 Technical Details
@@ -281,6 +310,13 @@ SVG hole detection result: 1 polygons
 ```
 **Result**: 100×100 square with 50×50 hole
 
+### Path-Based Donut (NEW!)
+```xml
+<path d="M 0 0 L 100 0 L 100 100 L 0 100 Z" fill="black"/>
+<path d="M 25 25 L 75 25 L 75 75 L 25 75 Z" fill="white"/>
+```
+**Result**: Identical to above, but using path elements
+
 ### Letter "A" (Fill Color Method)
 ```xml
 <!-- Outer triangle -->
@@ -289,6 +325,15 @@ SVG hole detection result: 1 polygons
 <polygon points="50,30 30,70 70,70" fill="white"/>
 ```
 **Result**: Triangle with triangular hole
+
+### Curved Shape with Path (NEW!)
+```xml
+<!-- Curved outer shape -->
+<path d="M 50 20 Q 150 20 150 100 Q 150 180 50 180 Q 20 180 20 100 Q 20 20 50 20 Z" fill="black"/>
+<!-- Circular hole -->
+<circle cx="100" cy="100" r="30" fill="white"/>
+```
+**Result**: Curved shape with circular hole
 
 ### Multiple Holes (Fill Color Method)
 ```xml
@@ -302,6 +347,19 @@ SVG hole detection result: 1 polygons
 <rect x="140" y="20" width="40" height="40" fill="white"/>
 ```
 **Result**: Rectangle with three square holes
+
+### Mixed Elements (NEW!)
+```xml
+<!-- Outer shape: path -->
+<path d="M 20 20 L 230 20 L 230 180 L 20 180 Z" fill="black"/>
+<!-- Hole 1: rectangle -->
+<rect x="40" y="40" width="50" height="50" fill="white"/>
+<!-- Hole 2: circle -->
+<circle cx="150" cy="65" r="25" fill="white"/>
+<!-- Hole 3: triangular path -->
+<path d="M 180 120 L 220 120 L 200 160 Z" fill="white"/>
+```
+**Result**: Rectangle with mixed-type holes (square, circle, triangle)
 
 ## 📚 References
 

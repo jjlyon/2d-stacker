@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <!-- Outer curved shape -->
+  <path d="M 50 20 Q 150 20 150 100 Q 150 180 50 180 Q 20 180 20 100 Q 20 20 50 20 Z" fill="black" stroke="none"/>
+  <!-- Inner circular hole -->
+  <circle cx="100" cy="100" r="30" fill="white" stroke="none"/>
+</svg>

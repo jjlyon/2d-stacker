@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
+  <!-- Large outer rectangle -->
+  <rect x="10" y="10" width="280" height="180" fill="black" stroke="none"/>
+  <!-- Three holes -->
+  <rect x="30" y="30" width="60" height="60" fill="white" stroke="none"/>
+  <circle cx="150" cy="60" r="30" fill="white" stroke="none"/>
+  <rect x="210" y="30" width="60" height="60" fill="white" stroke="none"/>
+</svg>

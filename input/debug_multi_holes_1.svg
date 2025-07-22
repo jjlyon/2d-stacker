@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">
+  <!-- Large outer rectangle (solid) -->
+  <rect x="10" y="10" width="280" height="180" fill="black" stroke="none"/>
+  
+  <!-- Row 1: Basic holes -->
+  <rect x="30" y="30" width="40" height="40" fill="white" stroke="none"/>
+  <circle cx="110" cy="50" r="20" fill="white" stroke="none"/>
+  <rect x="150" y="30" width="40" height="40" fill="white" stroke="none"/>
+  
+  <!-- Row 2: More holes -->
+  <circle cx="50" cy="120" r="15" fill="white" stroke="none"/>
+  <rect x="90" y="105" width="30" height="30" fill="white" stroke="none"/>
+  <circle cx="170" cy="120" r="15" fill="white" stroke="none"/>
+  
+  <!-- Row 3: Path holes -->
+  <path d="M 210 30 L 250 30 L 250 70 L 210 70 Z" fill="white" stroke="none"/>
+  <path d="M 210 105 L 230 105 L 220 135 Z" fill="white" stroke="none"/>
+</svg>

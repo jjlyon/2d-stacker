@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="200" viewBox="0 0 250 200">
+  <!-- Outer shape: rectangle -->
+  <rect x="10" y="10" width="230" height="180" fill="black" stroke="none"/>
+  <!-- Hole 1: rectangle -->
+  <rect x="30" y="30" width="50" height="50" fill="white" stroke="none"/>
+  <!-- Hole 2: circle -->
+  <circle cx="130" cy="55" r="25" fill="white" stroke="none"/>
+  <!-- Hole 3: path -->
+  <path d="M 170 30 L 210 30 L 190 70 Z" fill="white" stroke="none"/>
+</svg>
