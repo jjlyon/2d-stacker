@@ -72,9 +72,23 @@ class ReliefGenerator:
         if not polygons:
             return MultiPolygon()
         
+        # Flatten any nested MultiPolygons that might have been created
+        flattened_polygons = []
+        for poly in polygons:
+            if isinstance(poly, MultiPolygon):
+                # Extract individual polygons from MultiPolygon
+                flattened_polygons.extend(list(poly.geoms))
+                print(f"Flattened MultiPolygon with {len(poly.geoms)} components")
+            elif isinstance(poly, Polygon):
+                flattened_polygons.append(poly)
+            else:
+                print(f"Warning: Unexpected geometry type: {type(poly)}")
+        
+        print(f"Processing {len(flattened_polygons)} flattened polygons")
+        
         # Filter by minimum area
         min_area = self.config['processing']['min_area_threshold']
-        filtered_polygons = [p for p in polygons if p.area >= min_area]
+        filtered_polygons = [p for p in flattened_polygons if hasattr(p, 'area') and p.area >= min_area]
         
         if not filtered_polygons:
             return MultiPolygon()
@@ -93,6 +107,9 @@ class ReliefGenerator:
                     return MultiPolygon([result])
                 elif isinstance(result, MultiPolygon):
                     return result
+                else:
+                    print(f"Warning: Unexpected union result type: {type(result)}")
+                    return MultiPolygon(processed_polygons)
             except Exception as e:
                 print(f"Warning: Failed to union polygons: {e}")
                 return MultiPolygon(processed_polygons)
