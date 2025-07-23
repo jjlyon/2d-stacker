@@ -187,7 +187,7 @@ module base_block() {{
                     ]
                     
                     print(f"Executing: {' '.join(cmd)}")
-                    result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+                    result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)  # Increased to 5 minutes for complex geometry
                     
                     if result.returncode == 0:
                         # Read the STL file

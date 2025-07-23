@@ -43,6 +43,8 @@ processing:
   process_holes: true
   # Path sampling quality (higher = smoother curves but slower processing)
   path_sampling_quality: 'high'  # Options: 'low', 'medium', 'high', 'ultra'
+  # Maximum number of subpaths to process per complex path (0 = unlimited)
+  max_subpaths_per_path: 0  # Set to 20-50 for faster processing of very complex paths
   # 'containment': Use geometric containment with even-odd rule
   # 'auto': Try fill_color first, fallback to containment
   svg_hole_method: 'fill_color'
