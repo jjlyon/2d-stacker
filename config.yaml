@@ -3,9 +3,9 @@
 # Relief settings - Uses OpenSCAD for reliable boolean operations
 relief:
   # Depth of each relief cut (mm)
-  cut_depth: 10.0
+  cut_depth: 1.0
   # Base block thickness (mm) - should be larger than total relief depth
-  base_thickness: 50.0
+  base_thickness: 5.0
   # Margin around the relief area (mm)
   base_margin: 5.0
   # Smoothing radius for relief transitions (mm) - for future use
